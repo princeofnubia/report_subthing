@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="login-mark" style="margin-bottom:0; width:32px; height:32px; font-size:12px;">RR</div>
+      <div>
+        <h1>Settings</h1>
+        <div class="eyebrow">App configuration</div>
+      </div>
+      <nav class="topnav">
+        <a href="/">Recipients</a>
+        <a href="/transactions">Transactions</a>
+        <a href="/pending">Pending</a>
+        <a href="/settings" class="active">Settings</a>
+      </nav>
+    </div>
+    <button class="btn-ghost" id="logoutBtn">Sign out</button>
+  </div>
+
+  <div class="container wide">
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="product-bans" role="tab">
+        Product Bans <span class="tab-count" id="bansTabCount">0</span>
+      </button>
+    </div>
+
+    <!-- ================= PRODUCT BANS ================= -->
+    <section class="tab-panel" id="panel-product-bans">
+      <p class="hint">
+        Stop one product from using one gateway, without taking the gateway away from other products.
+        Plan errors from a provider add short automatic bans here too.
+      </p>
+
+      <form class="message-card" id="banForm">
+        <label for="banProduct">Product, gateway and duration</label>
+        <div class="report-send-row">
+          <select id="banProduct" required>
+            <option value="">Loading products…</option>
+          </select>
+          <select id="banGateway" required disabled>
+            <option value="">Pick a product first</option>
+          </select>
+          <select id="banDuration">
+            <option value="15">15 minutes</option>
+            <option value="60" selected>1 hour</option>
+            <option value="360">6 hours</option>
+            <option value="1440">24 hours</option>
+            <option value="">Until lifted</option>
+          </select>
+        </div>
+        <label for="banReason">Reason</label>
+        <input type="text" id="banReason" maxlength="255" placeholder="e.g. Provider rejects this plan code" required />
+        <div style="margin-top:14px;">
+          <button type="submit" class="btn-add" id="banSubmit" style="height:40px;">Ban product</button>
+        </div>
+      </form>
+
+      <div class="section-head">
+        <h2>Active bans</h2>
+        <span class="count" id="bansCount"></span>
+      </div>
+
+      <div class="table-scroll">
+        <table id="bansTable" style="display:none;">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Gateway</th>
+              <th>Reason</th>
+              <th>Source</th>
+              <th>Ends</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="bansBody"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="bansEmpty" style="display:none;">No active product bans.</div>
+    </section>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/settings.js"></script>
+</body>
+</html>

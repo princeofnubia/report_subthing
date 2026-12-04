@@ -597,6 +597,79 @@ app.get('/api/refunds', async (req, res) => {
   }
 });
 
+// ---------- SETTINGS ----------
+app.get('/settings', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'settings.html'));
+});
+
+// Product-on-gateway bans (Settings > Product Bans). The subthingy stores
+// them; these routes pass through to its admin API as the signed-in admin.
+const productBans = require('./lib/product-bans');
+
+function sendBanError(res, err, what) {
+  console.error(`${what} failed:`, err.message);
+  res.status(err.status || 500).json({ error: err.message || `${what} failed` });
+}
+
+app.get('/api/settings/product-bans', async (req, res) => {
+  try {
+    res.json(await productBans.listBans());
+  } catch (err) {
+    sendBanError(res, err, 'Loading product bans');
+  }
+});
+
+app.get('/api/settings/product-bans/options', async (req, res) => {
+  try {
+    res.json({ products: await productBans.listOptions() });
+  } catch (err) {
+    sendBanError(res, err, 'Loading products');
+  }
+});
+
+app.post('/api/settings/product-bans', async (req, res) => {
+  const productId = Number(req.body.productId);
+  const gatewayId = req.body.gatewayId === null || req.body.gatewayId === '' || req.body.gatewayId === undefined
+    ? null
+    : Number(req.body.gatewayId);
+  const minutes = req.body.minutes === null || req.body.minutes === '' || req.body.minutes === undefined
+    ? null
+    : Number(req.body.minutes);
+  const reason = String(req.body.reason || '').trim();
+
+  if (!Number.isInteger(productId) || productId <= 0) {
+    return res.status(400).json({ error: 'Pick a product' });
+  }
+  if (gatewayId !== null && (!Number.isInteger(gatewayId) || gatewayId <= 0)) {
+    return res.status(400).json({ error: 'Pick a gateway' });
+  }
+  if (minutes !== null && (!Number.isInteger(minutes) || minutes <= 0)) {
+    return res.status(400).json({ error: 'Pick a duration' });
+  }
+  if (!reason) {
+    return res.status(400).json({ error: 'Enter a reason' });
+  }
+
+  try {
+    const out = await productBans.addBan({ productId, gatewayId, minutes, reason: reason.slice(0, 255) }, req.session.username);
+    res.status(201).json(out);
+  } catch (err) {
+    sendBanError(res, err, 'Adding product ban');
+  }
+});
+
+app.delete('/api/settings/product-bans/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'A valid ban id is required' });
+  }
+  try {
+    res.json(await productBans.liftBan(id, req.session.username));
+  } catch (err) {
+    sendBanError(res, err, 'Lifting product ban');
+  }
+});
+
 // ---------- REPORT DOWNLOAD (public, token-based — recipients don't log in) ----------
 
 // Serves a generated report by its random token. The token itself is the
