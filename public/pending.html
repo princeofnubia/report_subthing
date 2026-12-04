@@ -26,7 +26,7 @@
   <div class="container wide">
 
     <form class="message-card" id="pendingForm">
-      <label for="pendingDate">Date and network</label>
+      <label for="pendingDate">Date, network and user</label>
       <div class="report-send-row">
         <input type="date" id="pendingDate" required />
         <select id="pendingNetwork">
@@ -37,12 +37,19 @@
           <option value="9MOBILE">9mobile</option>
           <option value="OTHER">Other</option>
         </select>
+        <div class="user-filter">
+          <input type="text" id="pendingUser" inputmode="numeric" list="pendingUserList"
+                 placeholder="All users (user_id)" autocomplete="off" aria-label="Filter by user_id" />
+          <button type="button" class="user-clear" id="clearUserBtn" title="Show all users" aria-label="Show all users" style="display:none;">×</button>
+          <datalist id="pendingUserList"></datalist>
+        </div>
         <button type="submit" class="btn-add" id="loadBtn">Load</button>
       </div>
       <div class="field-hint">
         Read live from the transactions database: every transaction on that day whose app
         response contains "pending". The network comes from the product name, as on the
-        Transactions page.
+        Transactions page. Type a user_id, pick one of the suggested users, or click a user's
+        name in the list to show only their transactions.
       </div>
     </form>
 

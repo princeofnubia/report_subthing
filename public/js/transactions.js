@@ -11,13 +11,14 @@ function showToast(message, isError = false) {
 
 function escapeHtml(str) {
   const div = document.createElement('div');
-  div.textContent = str;
+  div.textContent = str == null ? '' : String(str);
   return div.innerHTML;
 }
 
 const intFmt = new Intl.NumberFormat();
 const moneyFmt = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const gbFmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const naira = (n) => `₦${moneyFmt.format(n)}`;
 
 function yesterdayStr() {
   const d = new Date();
@@ -37,12 +38,64 @@ async function api(url, options) {
 }
 
 // ======================================================================
+// USER FILTER (shared by both forms)
+// ======================================================================
+
+const userValue = (inputId) => $(inputId).value.trim();
+const isValidUser = (v) => v === '' || /^[1-9]\d*$/.test(v);
+
+// Returns false (and complains) if the box holds something that isn't a user_id.
+function checkUser(inputId) {
+  if (isValidUser(userValue(inputId))) return true;
+  showToast('user_id must be a positive whole number', true);
+  $(inputId).focus();
+  return false;
+}
+
+// "#102 Bello Telecoms" or "user #102".
+function userLabel(userId, userName) {
+  return userName ? `#${userId} ${userName}` : `user #${userId}`;
+}
+
+// Fill a box's suggestion list from a response's `users`.
+function fillSuggestions(listId, users) {
+  $(listId).innerHTML = (users || [])
+    .map(
+      (u) =>
+        `<option value="${u.userId}">${escapeHtml(u.userName || `User ${u.userId}`)} · ${intFmt.format(u.totalCount)} txns · ${naira(u.successfulAmount)}</option>`
+    )
+    .join('');
+}
+
+function syncClear(inputId, clearId) {
+  $(clearId).style.display = userValue(inputId) ? '' : 'none';
+}
+
+function wireUserBox(inputId, clearId, onApply) {
+  $(inputId).addEventListener('input', () => syncClear(inputId, clearId));
+  $(inputId).addEventListener('change', onApply);
+  $(clearId).addEventListener('click', () => {
+    $(inputId).value = '';
+    syncClear(inputId, clearId);
+    onApply();
+  });
+}
+
+// ======================================================================
 // ONE DAY
 // ======================================================================
+
+function dayParams() {
+  return { date: $('dayDate').value, network: $('dayNetwork').value, user_id: userValue('dayUser') };
+}
 
 function renderDay(data) {
   const { rows, totals } = data;
   const netLabel = data.network === 'ALL' ? 'all networks' : data.network;
+  const forUser = data.userId ? ` for ${userLabel(data.userId, data.userName)}` : '';
+
+  fillSuggestions('dayUserList', data.users);
+  syncClear('dayUser', 'dayUserClear');
 
   if (!data.fetched) {
     $('dayStatusLabel').textContent = 'Not queried yet';
@@ -51,12 +104,20 @@ function renderDay(data) {
     $('dayStatusLabel').textContent = when ? `Saved ${when}` : 'Saved';
   }
 
+  // A day saved before stats were split by user can't be filtered by user.
+  if (data.userId && data.notSplitByUser) {
+    $('dayWarn').textContent = `${data.date} was saved before stats were split by user, so it can't be filtered by user yet. Click Query to save it again.`;
+    $('dayWarn').style.display = 'block';
+  } else {
+    $('dayWarn').style.display = 'none';
+  }
+
   if (rows.length === 0) {
     $('dayTiles').style.display = 'none';
     $('dayTable').style.display = 'none';
     $('dayEmpty').style.display = 'block';
     $('dayEmpty').textContent = data.fetched
-      ? `No ${netLabel} transactions on ${data.date}.`
+      ? `No ${netLabel} transactions${forUser} on ${data.date}.`
       : `${data.date} hasn't been queried yet. Click Query to pull it from the transactions database.`;
     return;
   }
@@ -84,13 +145,11 @@ function renderDay(data) {
   $('dayEmpty').style.display = 'none';
 }
 
-// Show what's already saved for the chosen day/network (no DB query).
+// Show what's already saved for the chosen day/network/user (no DB query).
 async function loadStoredDay() {
-  const date = $('dayDate').value;
-  if (!date) return;
-  const params = new URLSearchParams({ date, network: $('dayNetwork').value });
+  if (!$('dayDate').value || !checkUser('dayUser')) return;
   try {
-    renderDay(await api(`/api/transactions/day?${params}`));
+    renderDay(await api(`/api/transactions/day?${new URLSearchParams(dayParams())}`));
   } catch (err) {
     showToast(err.message, true);
   }
@@ -98,6 +157,7 @@ async function loadStoredDay() {
 
 $('dayForm').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!checkUser('dayUser')) return;
   const btn = $('dayFetchBtn');
   btn.disabled = true;
   btn.textContent = 'Querying…';
@@ -105,7 +165,7 @@ $('dayForm').addEventListener('submit', async (e) => {
     const data = await api('/api/transactions/fetch', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date: $('dayDate').value, network: $('dayNetwork').value }),
+      body: JSON.stringify(dayParams()),
     });
     renderDay(data);
     showToast(`Saved stats for ${data.date}`);
@@ -119,6 +179,7 @@ $('dayForm').addEventListener('submit', async (e) => {
 
 $('dayDate').addEventListener('change', loadStoredDay);
 $('dayNetwork').addEventListener('change', loadStoredDay);
+wireUserBox('dayUser', 'dayUserClear', loadStoredDay);
 
 // ======================================================================
 // RANGE
@@ -129,24 +190,68 @@ function rangeParams() {
     from: $('rangeFrom').value,
     to: $('rangeTo').value,
     network: $('rangeNetwork').value,
+    user_id: userValue('rangeUser'),
   });
 }
 
-function renderRange(data) {
-  const missing = data.missingDates;
-  if (missing.length) {
-    const shown = missing.slice(0, 15).join(', ');
-    const more = missing.length > 15 ? ` and ${missing.length - 15} more` : '';
-    $('rangeMissing').textContent = `${missing.length} day(s) not queried yet, so not included: ${shown}${more}.`;
-    $('rangeMissing').style.display = 'block';
-  } else {
-    $('rangeMissing').style.display = 'none';
-  }
+function listDates(dates) {
+  const shown = dates.slice(0, 15).join(', ');
+  const more = dates.length > 15 ? ` and ${dates.length - 15} more` : '';
+  return `${shown}${more}`;
+}
 
-  $('rangeStatusLabel').textContent = `${data.days.length} day(s) with data`;
+function renderRangeUsers(data) {
+  // Per-user table only makes sense when not already filtered to one user.
+  if (data.userId || !data.users.length) {
+    $('rangeUsersWrap').style.display = 'none';
+    return;
+  }
+  const top = data.users.slice(0, 50);
+  $('rangeUsersLabel').textContent =
+    data.users.length > top.length ? `Top ${top.length} of ${intFmt.format(data.users.length)}, by amount` : `${data.users.length} user(s)`;
+  $('rangeUsersBody').innerHTML = top
+    .map(
+      (u) => `
+      <tr>
+        <td>
+          <button type="button" class="user-link" data-user="${u.userId}" title="Show only this user">${escapeHtml(u.userName || `User ${u.userId}`)}</button>
+          <div class="sub">#${u.userId}</div>
+        </td>
+        <td class="num">${intFmt.format(u.totalCount)}</td>
+        <td class="num">${intFmt.format(u.successfulCount)}</td>
+        <td class="num">${moneyFmt.format(u.successfulAmount)}</td>
+        <td class="num">${gbFmt.format(u.successfulGb)}</td>
+      </tr>`
+    )
+    .join('');
+  $('rangeUsersWrap').style.display = '';
+}
+
+function renderRange(data) {
+  fillSuggestions('rangeUserList', data.users);
+  syncClear('rangeUser', 'rangeUserClear');
+
+  const notes = [];
+  if (data.missingDates.length) {
+    notes.push(`${data.missingDates.length} day(s) not queried yet, so not included: ${listDates(data.missingDates)}.`);
+  }
+  if (data.unsplitDates.length) {
+    notes.push(
+      `${data.unsplitDates.length} day(s) were saved before stats were split by user, so this user's transactions on them aren't included. Query them again to fix: ${listDates(data.unsplitDates)}.`
+    );
+  }
+  $('rangeMissing').textContent = notes.join(' ');
+  $('rangeMissing').style.display = notes.length ? 'block' : 'none';
+
+  const forUser = data.userId ? ` for ${userLabel(data.userId, data.userName)}` : '';
+  $('rangeStatusLabel').textContent = `${data.days.length} day(s) with data${forUser}`;
+  renderRangeUsers(data);
 
   if (data.days.length === 0) {
     $('rangeTable').style.display = 'none';
+    $('rangeEmpty').textContent = data.userId
+      ? `Nothing saved${forUser} in this range.`
+      : 'Nothing saved for this range yet. Query the days above first.';
     $('rangeEmpty').style.display = 'block';
     return;
   }
@@ -176,17 +281,31 @@ function renderRange(data) {
   $('rangeEmpty').style.display = 'none';
 }
 
-$('rangeForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
+async function previewRange() {
+  if (!$('rangeForm').reportValidity() || !checkUser('rangeUser')) return;
   try {
     renderRange(await api(`/api/transactions/range?${rangeParams()}`));
   } catch (err) {
     showToast(err.message, true);
   }
+}
+
+$('rangeForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  previewRange();
+});
+wireUserBox('rangeUser', 'rangeUserClear', previewRange);
+
+// Clicking a name in the "By user" table filters the range to that user.
+$('rangeUsersBody').addEventListener('click', (e) => {
+  const link = e.target.closest('.user-link');
+  if (!link) return;
+  $('rangeUser').value = link.dataset.user;
+  previewRange();
 });
 
 $('rangeDownloadBtn').addEventListener('click', async () => {
-  if (!$('rangeForm').reportValidity()) return;
+  if (!$('rangeForm').reportValidity() || !checkUser('rangeUser')) return;
   const btn = $('rangeDownloadBtn');
   btn.disabled = true;
   try {

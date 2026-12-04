@@ -32,7 +32,7 @@
     </div>
 
     <form class="message-card" id="dayForm">
-      <label for="dayDate">Date and network</label>
+      <label for="dayDate">Date, network and user</label>
       <div class="report-send-row">
         <input type="date" id="dayDate" required />
         <select id="dayNetwork">
@@ -43,15 +43,24 @@
           <option value="9MOBILE">9mobile</option>
           <option value="OTHER">Other</option>
         </select>
+        <div class="user-filter">
+          <input type="text" id="dayUser" inputmode="numeric" list="dayUserList"
+                 placeholder="All users (user_id)" autocomplete="off" aria-label="Filter by user_id" />
+          <button type="button" class="user-clear" id="dayUserClear" title="Show all users" aria-label="Show all users" style="display:none;">×</button>
+          <datalist id="dayUserList"></datalist>
+        </div>
         <button type="submit" class="btn-add" id="dayFetchBtn">Query</button>
       </div>
       <div class="field-hint">
         Query pulls that day's transactions from the transactions database and saves the
-        per-product totals here, replacing any earlier copy of that day. The network comes
-        from the product name (e.g. "MTN 1GB"). A transaction counts as successful when its
-        app response contains "successful", the same rule as the emailed report.
+        totals per user and product here, replacing any earlier copy of that day. The network
+        comes from the product name (e.g. "MTN 1GB"). A transaction counts as successful when
+        its app response contains "successful", the same rule as the emailed report. Leave the
+        user box empty for everyone, or type or pick a user_id.
       </div>
     </form>
+
+    <div class="warn-box" id="dayWarn" style="display:none;"></div>
 
     <div class="stat-tiles" id="dayTiles" style="display:none;">
       <div class="stat-tile"><div class="stat-label">Transactions</div><div class="stat-value" id="tileTotal">0</div></div>
@@ -82,7 +91,7 @@
     </div>
 
     <form class="message-card" id="rangeForm">
-      <label for="rangeFrom">From, to and network</label>
+      <label for="rangeFrom">From, to, network and user</label>
       <div class="report-send-row">
         <input type="date" id="rangeFrom" required />
         <input type="date" id="rangeTo" required />
@@ -94,6 +103,12 @@
           <option value="9MOBILE">9mobile</option>
           <option value="OTHER">Other</option>
         </select>
+        <div class="user-filter">
+          <input type="text" id="rangeUser" inputmode="numeric" list="rangeUserList"
+                 placeholder="All users (user_id)" autocomplete="off" aria-label="Filter by user_id" />
+          <button type="button" class="user-clear" id="rangeUserClear" title="Show all users" aria-label="Show all users" style="display:none;">×</button>
+          <datalist id="rangeUserList"></datalist>
+        </div>
       </div>
       <div class="message-actions">
         <button type="submit" class="btn-ghost" id="rangePreviewBtn">Preview</button>
@@ -101,7 +116,8 @@
       </div>
       <div class="field-hint">
         Built from the stats saved on this page only. Days in the range that haven't been
-        queried yet are listed and left out of the totals. Up to 366 days.
+        queried yet are listed and left out of the totals. Up to 366 days. Without a user, the
+        Excel file also has a "By user" sheet.
       </div>
     </form>
 
@@ -122,6 +138,28 @@
     </table>
     <div class="empty-state" id="rangeEmpty" style="display:none;">
       Nothing saved for this range yet. Query the days above first.
+    </div>
+
+    <!-- per-user totals for the range (only when not filtered to one user) -->
+    <div id="rangeUsersWrap" style="display:none; margin-top:28px;">
+      <div class="section-head">
+        <h2 style="font-size:15px;">By user</h2>
+        <span class="count" id="rangeUsersLabel"></span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th class="num">Total</th>
+              <th class="num">Successful</th>
+              <th class="num">Amount</th>
+              <th class="num">GB</th>
+            </tr>
+          </thead>
+          <tbody id="rangeUsersBody"></tbody>
+        </table>
+      </div>
     </div>
 
   </div>

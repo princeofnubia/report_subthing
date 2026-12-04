@@ -652,3 +652,111 @@ tr.row-leaving { opacity: 0; transition: opacity 0.35s ease; }
 @media (max-width: 640px) {
   .action-bar { flex-direction: column; align-items: stretch; }
 }
+
+/* ---------- user_id filter box ---------- */
+.user-filter { position: relative; display: flex; align-items: center; }
+.user-filter input { padding-right: 32px; }
+.user-clear {
+  position: absolute;
+  right: 6px;
+  background: transparent;
+  border: none;
+  color: var(--ink-soft);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.user-clear:hover:not(:disabled) { background: var(--bg); color: var(--ink); }
+.user-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline dotted var(--border);
+  text-underline-offset: 3px;
+}
+.user-link:hover { color: var(--accent-dark); text-decoration-color: var(--accent); }
+/* ---------- Filter rows: one height, one font, even widths ----------
+   Every control in a .report-send-row (date, select, user box, button) gets
+   the same 42px height and box model, so they line up regardless of each
+   browser's native date/select sizing. Items grow from a sensible minimum
+   and wrap as whole items, so a wrapped row still fills the width evenly. */
+.report-send-row {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.report-send-row > input[type="date"],
+.report-send-row > select,
+.report-send-row .user-filter input {
+  box-sizing: border-box;
+  height: 42px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 14.5px;
+  line-height: normal;
+  background: #fbfbfa;
+  color: var(--ink);
+}
+.report-send-row .user-filter input { width: 100%; padding-right: 32px; }
+.report-send-row > input[type="date"] { flex: 1 1 150px; min-width: 0; }
+.report-send-row > select { flex: 1 1 140px; min-width: 0; }
+.report-send-row > .user-filter { flex: 1.2 1 170px; min-width: 0; }
+.report-send-row > .btn-add,
+.report-send-row > .btn-ghost {
+  flex: 0 0 auto;
+  height: 42px;
+  box-sizing: border-box;
+}
+.report-send-row .user-filter input:focus {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+@media (max-width: 640px) {
+  .report-send-row > input[type="date"],
+  .report-send-row > select,
+  .report-send-row > .user-filter { flex: 1 1 100%; }
+  .report-send-row > .btn-add { flex: 1 1 100%; }
+}
+.report-send-row + .field-hint { margin-top: 10px; }
+
+/* ---------- Top bar on phones: nav links drop to their own row ---------- */
+@media (max-width: 640px) {
+  .topbar { position: relative; flex-wrap: wrap; padding: 12px 16px; }
+  .topbar-left { flex-wrap: wrap; row-gap: 10px; min-width: 0; padding-right: 90px; }
+  .topnav { flex-basis: 100%; margin-left: 0; overflow-x: auto; }
+  #logoutBtn { position: absolute; top: 14px; right: 16px; }
+  .container { padding: 0 16px; margin: 24px auto; }
+}
+
+/* Buttons in a card's action row keep a proper height even when alone */
+.message-actions .btn-add { min-height: 38px; }
+
+/* ---------- Dropdown caret: custom chevron, inset like the date icon ---------- */
+.report-send-row > select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 38px;
+  background-color: #fbfbfa;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%235b6570' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 17px center;
+  background-size: 12px 8px;
+  cursor: pointer;
+}
+.report-send-row > select::-ms-expand { display: none; }
+/* Calendar icon: same inset and tone as the chevron */
+.report-send-row > input[type="date"]::-webkit-calendar-picker-indicator {
+  margin-right: 2px;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.report-send-row > input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 0.9; }

@@ -438,6 +438,10 @@ app.get('/transactions', (req, res) => {
 // Query one day from the transactions DB and save it to the local
 // transaction_daily_stats table (replaces that day's earlier copy), then
 // return the stored stats for the chosen network.
+// Every Transactions route takes an optional user_id (parseUserIdFilter is
+// defined with the Pending routes below).
+const USER_ID_ERROR = { error: 'user_id must be a positive whole number' };
+
 app.post('/api/transactions/fetch', async (req, res) => {
   const { date, network } = req.body;
   if (!date || !isValidDate(date)) {
@@ -447,9 +451,12 @@ app.post('/api/transactions/fetch', async (req, res) => {
   if (net === undefined) {
     return res.status(400).json({ error: 'Unknown network' });
   }
+  const userId = parseUserIdFilter(req.body.user_id);
+  if (userId === undefined) return res.status(400).json(USER_ID_ERROR);
   try {
+    // Always saves the whole day (every user); the response is filtered.
     await txnStats.fetchAndStoreDay(date);
-    res.json(await txnStats.getDayStats(date, net));
+    res.json(await txnStats.getDayStats(date, net, userId));
   } catch (err) {
     console.error(`Transaction fetch for ${date} failed:`, err);
     res.status(500).json({ error: err.message || 'Failed to fetch transactions' });
@@ -466,8 +473,10 @@ app.get('/api/transactions/day', async (req, res) => {
   if (net === undefined) {
     return res.status(400).json({ error: 'Unknown network' });
   }
+  const userId = parseUserIdFilter(req.query.user_id);
+  if (userId === undefined) return res.status(400).json(USER_ID_ERROR);
   try {
-    res.json(await txnStats.getDayStats(date, net));
+    res.json(await txnStats.getDayStats(date, net, userId));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to read stored stats' });
@@ -481,8 +490,10 @@ app.get('/api/transactions/range', async (req, res) => {
   if (rangeError) return res.status(400).json({ error: rangeError });
   const net = txnStats.normalizeNetwork(network);
   if (net === undefined) return res.status(400).json({ error: 'Unknown network' });
+  const userId = parseUserIdFilter(req.query.user_id);
+  if (userId === undefined) return res.status(400).json(USER_ID_ERROR);
   try {
-    res.json(await txnStats.getRangeStats(from, to, net));
+    res.json(await txnStats.getRangeStats(from, to, net, userId));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to read stored stats' });
@@ -496,10 +507,12 @@ app.get('/api/transactions/range/download', async (req, res) => {
   if (rangeError) return res.status(400).json({ error: rangeError });
   const net = txnStats.normalizeNetwork(network);
   if (net === undefined) return res.status(400).json({ error: 'Unknown network' });
+  const userId = parseUserIdFilter(req.query.user_id);
+  if (userId === undefined) return res.status(400).json(USER_ID_ERROR);
   try {
-    const range = await txnStats.getRangeStats(from, to, net);
+    const range = await txnStats.getRangeStats(from, to, net, userId, { allUsers: true });
     const buffer = await txnStats.buildRangeWorkbook(range);
-    const fileName = `transactions_${net || 'ALL'}_${from}_to_${to}.xlsx`;
+    const fileName = `transactions_${net || 'ALL'}${userId ? `_user${userId}` : ''}_${from}_to_${to}.xlsx`;
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.send(Buffer.from(buffer));
@@ -516,6 +529,14 @@ app.get('/pending', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'pending.html'));
 });
 
+// Optional ?user_id= filter: empty means all users, otherwise a positive
+// integer. Returns undefined for anything else.
+function parseUserIdFilter(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+}
+
 app.get('/api/pending', async (req, res) => {
   const { date, network } = req.query;
   if (!date || !isValidDate(date)) {
@@ -525,8 +546,12 @@ app.get('/api/pending', async (req, res) => {
   if (net === undefined) {
     return res.status(400).json({ error: 'Unknown network' });
   }
+  const userId = parseUserIdFilter(req.query.user_id);
+  if (userId === undefined) {
+    return res.status(400).json({ error: 'user_id must be a positive whole number' });
+  }
   try {
-    res.json(await getPendingForDate(date, net));
+    res.json(await getPendingForDate(date, net, userId));
   } catch (err) {
     console.error(`Pending lookup for ${date} failed:`, err);
     res.status(500).json({ error: err.message || 'Failed to load pending transactions' });
@@ -560,8 +585,12 @@ app.get('/api/refunds', async (req, res) => {
   if (net === undefined) {
     return res.status(400).json({ error: 'Unknown network' });
   }
+  const userId = parseUserIdFilter(req.query.user_id);
+  if (userId === undefined) {
+    return res.status(400).json({ error: 'user_id must be a positive whole number' });
+  }
   try {
-    res.json({ configured: refunds.isConfigured(), ...(await refunds.getRefundedForDate(date, net)) });
+    res.json({ configured: refunds.isConfigured(), ...(await refunds.getRefundedForDate(date, net, userId)) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to load refunds' });

@@ -114,10 +114,12 @@ function renderPending() {
   });
   const amount = outstanding.reduce((s, r) => s + r.cost, 0);
   const netLabel = data.network === 'ALL' ? 'all networks' : NETWORK_LABELS[data.network];
+  const forUser = data.userId ? ` for ${userLabel(data.userId)}` : '';
 
+  renderUserSuggestions();
   $('pendingTabCount').textContent = intFmt.format(outstanding.length);
   $('pendingTotal').textContent = `${intFmt.format(outstanding.length)} pending · ${naira(amount)}`;
-  $('pendingSub').textContent = `${netLabel}, ${data.date}`;
+  $('pendingSub').textContent = `${netLabel}${forUser}, ${data.date}`;
 
   const refundAll = $('refundAllBtn');
   refundAll.textContent = outstanding.length ? `Refund all ${intFmt.format(outstanding.length)}` : 'Refund all';
@@ -132,7 +134,7 @@ function renderPending() {
 
   if (rows.length === 0) {
     $('pendingTable').style.display = 'none';
-    $('pendingEmpty').textContent = `No pending ${netLabel} transactions on ${data.date}.`;
+    $('pendingEmpty').textContent = `No pending ${netLabel} transactions${forUser} on ${data.date}.`;
     $('pendingEmpty').style.display = 'block';
     return;
   }
@@ -148,7 +150,7 @@ function renderPending() {
         </td>
         <td class="mono">${escapeHtml(timeOf(r.createdAt))}</td>
         <td>
-          <div>${escapeHtml(r.userName || `User ${r.userId ?? '?'}`)}</div>
+          ${userLink(r.userId, r.userName || `User ${r.userId ?? '?'}`)}
           <div class="sub">${escapeHtml(r.userEmail)}${r.userId ? ` · #${escapeHtml(r.userId)}` : ''}</div>
         </td>
         <td>${escapeHtml(r.prodName)}</td>
@@ -171,7 +173,9 @@ function renderRefunded() {
 
   if (data.rows.length === 0) {
     $('refundedTable').style.display = 'none';
-    $('refundedEmpty').textContent = 'Nothing refunded for this date yet.';
+    $('refundedEmpty').textContent = state.pending?.userId
+      ? `Nothing refunded for ${userLabel(state.pending.userId)} on this date yet.`
+      : 'Nothing refunded for this date yet.';
     $('refundedEmpty').style.display = 'block';
     return;
   }
@@ -184,7 +188,7 @@ function renderRefunded() {
           <div class="sub">${escapeHtml(r.request_id || '')}</div>
         </td>
         <td>
-          <div>${escapeHtml(r.user_name || `User ${r.user_id ?? '?'}`)}</div>
+          ${userLink(r.user_id, r.user_name || `User ${r.user_id ?? '?'}`)}
           <div class="sub">${r.user_id ? `#${escapeHtml(r.user_id)}` : ''}</div>
         </td>
         <td>${escapeHtml(r.prod_name)}</td>
@@ -214,8 +218,55 @@ function setTab(tab) {
 // LOAD
 // ======================================================================
 
+// ---------- user_id filter ----------
+
+function userFilterValue() {
+  return $('pendingUser').value.trim();
+}
+
+function isValidUserFilter(v) {
+  return v === '' || /^[1-9]\d*$/.test(v);
+}
+
+// "#102 Bello Telecoms", using whatever name we've seen for that user.
+function userLabel(userId) {
+  const id = Number(userId);
+  const known =
+    state.pending?.users?.find((u) => u.userId === id)?.userName ||
+    state.pending?.rows?.find((r) => Number(r.userId) === id)?.userName ||
+    state.refunded?.rows?.find((r) => Number(r.user_id) === id)?.user_name;
+  return known ? `#${id} ${known}` : `user #${id}`;
+}
+
+// Clicking a user's name filters the list to that user.
+function userLink(userId, name) {
+  if (!userId) return `<div>${escapeHtml(name)}</div>`;
+  return `<button type="button" class="user-link" data-user="${escapeHtml(userId)}" title="Show only this user">${escapeHtml(name)}</button>`;
+}
+
+function renderUserSuggestions() {
+  const users = state.pending?.users || [];
+  $('pendingUserList').innerHTML = users
+    .map(
+      (u) =>
+        `<option value="${u.userId}">${escapeHtml(u.userName || `User ${u.userId}`)} · ${intFmt.format(u.count)} pending · ${naira(u.amount)}</option>`
+    )
+    .join('');
+  $('clearUserBtn').style.display = userFilterValue() ? '' : 'none';
+}
+
+function filterByUser(userId) {
+  if (state.running) return;
+  $('pendingUser').value = userId ? String(userId) : '';
+  load();
+}
+
 function currentParams() {
-  return new URLSearchParams({ date: $('pendingDate').value, network: $('pendingNetwork').value });
+  return new URLSearchParams({
+    date: $('pendingDate').value,
+    network: $('pendingNetwork').value,
+    user_id: userFilterValue(),
+  });
 }
 
 async function loadRefunded() {
@@ -231,6 +282,11 @@ async function loadRefunded() {
 
 async function load() {
   if (state.running) return;
+  if (!isValidUserFilter(userFilterValue())) {
+    showToast('user_id must be a positive whole number', true);
+    $('pendingUser').focus();
+    return;
+  }
   const btn = $('loadBtn');
   btn.disabled = true;
   btn.textContent = 'Loading…';
@@ -327,7 +383,7 @@ function updateProgress(p) {
 
 function setRunning(running) {
   state.running = running;
-  ['loadBtn', 'pendingDate', 'pendingNetwork'].forEach((id) => ($(id).disabled = running));
+  ['loadBtn', 'pendingDate', 'pendingNetwork', 'pendingUser', 'clearUserBtn'].forEach((id) => ($(id).disabled = running));
   $('stopBtn').textContent = running ? 'Stop' : 'Close';
   $('stopBtn').disabled = false;
   renderPending();
@@ -371,7 +427,8 @@ async function refundAll(targets) {
 function confirmRefund(count, amount, netLabel) {
   return new Promise((resolve) => {
     $('confirmTitle').textContent = `Refund ${intFmt.format(count)} transaction${count === 1 ? '' : 's'}?`;
-    $('confirmText').textContent = `All pending ${netLabel} transactions on ${state.pending.date} that are listed below.`;
+    const forUser = state.pending.userId ? ` for ${userLabel(state.pending.userId)}` : '';
+    $('confirmText').textContent = `All pending ${netLabel} transactions${forUser} on ${state.pending.date} that are listed below.`;
     $('confirmAmount').textContent = naira(amount);
     $('confirmModal').style.display = 'flex';
     $('confirmOk').focus();
@@ -400,6 +457,21 @@ $('pendingForm').addEventListener('submit', (e) => {
   load();
 });
 $('pendingNetwork').addEventListener('change', load);
+
+// Picking a suggestion (or leaving the box after typing) applies the filter;
+// Enter submits the form, which also loads.
+$('pendingUser').addEventListener('change', load);
+$('pendingUser').addEventListener('input', () => {
+  $('clearUserBtn').style.display = userFilterValue() ? '' : 'none';
+});
+$('clearUserBtn').addEventListener('click', () => filterByUser(null));
+
+['pendingBody', 'refundedBody'].forEach((id) =>
+  $(id).addEventListener('click', (e) => {
+    const link = e.target.closest('.user-link');
+    if (link) filterByUser(link.dataset.user);
+  })
+);
 
 $('networkChips').addEventListener('click', (e) => {
   const chip = e.target.closest('.chip');
