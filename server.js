@@ -597,6 +597,24 @@ app.get('/api/refunds', async (req, res) => {
   }
 });
 
+// ---------- MONITOR (live refunds and gateway health) ----------
+const monitor = require('./lib/monitor');
+
+app.get('/monitor', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'monitor.html'));
+});
+
+// Cached server-side (see lib/monitor.js), so polling from several open
+// tabs does not add load on the transactions DB.
+app.get('/api/monitor', async (req, res) => {
+  try {
+    res.json(await monitor.getSnapshot());
+  } catch (err) {
+    console.error('Monitor snapshot failed:', err);
+    res.status(500).json({ error: err.message || 'Failed to load monitor data' });
+  }
+});
+
 // ---------- SETTINGS ----------
 app.get('/settings', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'settings.html'));

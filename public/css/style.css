@@ -760,3 +760,72 @@ tr.row-leaving { opacity: 0; transition: opacity 0.35s ease; }
   cursor: pointer;
 }
 .report-send-row > input[type="date"]::-webkit-calendar-picker-indicator:hover { opacity: 0.9; }
+
+/* ---------- Monitor page ---------- */
+.monitor-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-bottom: 16px;
+}
+.monitor-status .btn-ghost { margin-left: auto; }
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border);
+  flex: none;
+}
+.live-dot.on { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.live-dot.stale { background: #c98a00; }
+.live-dot.off { background: var(--ink-soft); }
+.alert-box {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid #e6c2b9;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.stat-sub { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.stat-tile.bad { border-color: var(--danger); background: var(--danger-soft); }
+.stat-tile.bad .stat-value { color: var(--danger); }
+.chart-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px 6px;
+  margin-bottom: 32px;
+}
+.chart-card svg { display: block; width: 100%; height: auto; }
+.chart-card .bar { fill: #c9cec9; }
+.chart-card .bar.warn { fill: #d9a441; }
+.chart-card .bar.bad { fill: var(--danger); }
+.chart-card .grid { stroke: var(--border); }
+.chart-card .axis { stroke: var(--ink-soft); }
+.chart-card .threshold { stroke: var(--danger); stroke-dasharray: 4 3; }
+.chart-card text { fill: var(--ink-soft); font-size: 11px; font-family: 'IBM Plex Mono', monospace; }
+.chart-card text.value { fill: var(--ink); font-weight: 600; }
+.chart-card text.threshold-label { fill: var(--danger); }
+.monitor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+.monitor-hint { margin: -8px 0 12px; }
+.monitor-grid table, .container.wide > .table-scroll { margin-bottom: 32px; }
+.monitor-grid table { margin-bottom: 0; }
+td.bad { color: var(--danger); font-weight: 600; }
+td.good { color: var(--accent-dark); }
+td.reason { font-size: 13px; max-width: 560px; }
+tr.row-stopped td { background: var(--danger-soft); }
+td .empty-inline { color: var(--ink-soft); font-size: 13px; }
+@media (max-width: 860px) {
+  .monitor-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="login-mark" style="margin-bottom:0; width:32px; height:32px; font-size:12px;">RR</div>
+      <div>
+        <h1>Monitor</h1>
+        <div class="eyebrow">Live refunds and gateway health</div>
+      </div>
+      <nav class="topnav">
+        <a href="/">Recipients</a>
+        <a href="/transactions">Transactions</a>
+        <a href="/pending">Pending</a>
+        <a href="/monitor" class="active">Monitor</a>
+        <a href="/settings">Settings</a>
+      </nav>
+    </div>
+    <button class="btn-ghost" id="logoutBtn">Sign out</button>
+  </div>
+
+  <div class="container wide">
+
+    <div class="monitor-status">
+      <span class="live-dot" id="liveDot"></span>
+      <span id="statusText">Loading…</span>
+      <button type="button" class="btn-ghost" id="pauseBtn">Pause</button>
+    </div>
+
+    <div class="alert-box" id="alertBox" style="display:none;"></div>
+    <div class="warn-box" id="errorBox" style="display:none;"></div>
+
+    <div class="stat-tiles">
+      <div class="stat-tile" id="tileRate15">
+        <div class="stat-label">Refund rate, 15 min</div>
+        <div class="stat-value" id="rate15">–</div>
+        <div class="stat-sub" id="rate15Sub"></div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Refund rate, 60 min</div>
+        <div class="stat-value" id="rate60">–</div>
+        <div class="stat-sub" id="rate60Sub"></div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Orders, 15 min</div>
+        <div class="stat-value" id="orders15">–</div>
+        <div class="stat-sub" id="orders15Sub"></div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">Pending, 60 min</div>
+        <div class="stat-value" id="pending60">–</div>
+        <div class="stat-sub">Orders still pending</div>
+      </div>
+    </div>
+
+    <div class="section-head"><h2>Refund rate by hour, last 24 hours</h2></div>
+    <div class="chart-card" id="hourlyChart"><div class="empty-state">Loading…</div></div>
+
+    <div class="monitor-grid">
+      <div>
+        <div class="section-head"><h2>Gateways delivering</h2></div>
+        <div class="field-hint monitor-hint">Successful orders per gateway: the last 15 minutes against the usual 15 minutes over the hour before.</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Gateway</th><th class="num">Last 15 min</th><th class="num">Usual</th><th class="num">Change</th></tr></thead>
+            <tbody id="gatewaysBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="section-head"><h2>Products refunding, last 30 min</h2></div>
+        <div class="field-hint monitor-hint">Products with at least one refund, most refunds first.</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Product</th><th class="num">Orders</th><th class="num">Refunded</th><th class="num">Rate</th></tr></thead>
+            <tbody id="productsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head"><h2>Why orders were refunded, last 15 min</h2></div>
+    <div class="field-hint monitor-hint">Every gateway attempt inside refunded orders, grouped by gateway and vendor reply. A refunded order tries several gateways, so attempts add up to more than refunds.</div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Gateway</th><th>Reply</th><th class="num">HTTP</th><th class="num">Attempts</th></tr></thead>
+        <tbody id="reasonsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-head"><h2>Active product bans</h2></div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Product</th><th>Gateway</th><th>Source</th><th>Reason</th><th>Expires</th></tr></thead>
+        <tbody id="bansBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/monitor.js"></script>
+</body>
+</html>
