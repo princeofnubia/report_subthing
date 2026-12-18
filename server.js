@@ -615,6 +615,25 @@ app.get('/api/monitor', async (req, res) => {
   }
 });
 
+// Health-based routing scores, passed through from the subthingy's admin API.
+const gatewayHealth = require('./lib/gateway-health');
+
+app.get('/api/monitor/gateway-health', async (req, res) => {
+  if (!gatewayHealth.isConfigured()) {
+    return res.json({ configured: false });
+  }
+  const productId = req.query.product_id;
+  if (productId && !/^\d+$/.test(String(productId))) {
+    return res.status(400).json({ error: 'product_id must be a whole number' });
+  }
+  try {
+    res.json({ configured: true, ...(await gatewayHealth.getScores(productId)) });
+  } catch (err) {
+    console.error('Gateway health lookup failed:', err.message);
+    res.status(err.status || 500).json({ error: err.message || 'Failed to load gateway health' });
+  }
+});
+
 // ---------- SETTINGS ----------
 app.get('/settings', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'settings.html'));

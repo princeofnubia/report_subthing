@@ -44,6 +44,8 @@ async function load() {
       schedule();
     }
     render(data);
+    fillHealthProducts(data.products);
+    loadHealth();
   } catch (err) {
     showToast(err.message || 'Could not load monitor data', true);
   } finally {
@@ -229,6 +231,99 @@ function renderBans(rows) {
       </tr>`).join('')
     : emptyRow(5, 'No active product bans.');
 }
+
+// ---------------------------------------------------------------- health scores
+
+// Products offered in the picker: those refunding now, plus whatever is
+// already selected, so the choice survives a refresh.
+const healthProductNames = new Map();
+// The chosen product lives here, not in the <select>, so a browser restoring
+// form state on reload can't pick a product nobody chose.
+let healthProductId = '';
+
+function fillHealthProducts(products) {
+  for (const p of products || []) {
+    if (p.productId) healthProductNames.set(String(p.productId), p.name);
+  }
+  const sel = $('healthProduct');
+  let html = '<option value="">All products</option>';
+  for (const [id, name] of healthProductNames) {
+    html += `<option value="${escapeHtml(id)}">${escapeHtml(name)} (${escapeHtml(id)})</option>`;
+  }
+  sel.innerHTML = html;
+  sel.value = healthProductId;
+}
+
+let healthLoading = false;
+
+async function loadHealth() {
+  if (healthLoading) return;
+  healthLoading = true;
+  const productId = healthProductId;
+  try {
+    const res = await fetch(`/api/monitor/gateway-health${productId ? `?product_id=${encodeURIComponent(productId)}` : ''}`);
+    if (res.status === 401) {
+      window.location.href = '/login.html';
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    renderHealth(data);
+  } catch (err) {
+    showHealthNote(`Could not load scores: ${err.message}`);
+    $('healthBody').innerHTML = '';
+  } finally {
+    healthLoading = false;
+  }
+}
+
+function showHealthNote(text) {
+  $('healthNote').textContent = text || '';
+  $('healthNote').style.display = text ? '' : 'none';
+}
+
+const SOURCE_TEXT = {
+  product: 'This product',
+  all: 'All products',
+  none: 'Too little data',
+};
+
+function renderHealth(d) {
+  if (!d.configured) {
+    $('healthMode').textContent = '';
+    showHealthNote('Scores need SUBTHINGY_API_URL and SUBTHINGY_API_TOKEN in .env.');
+    $('healthBody').innerHTML = '';
+    return;
+  }
+  const modeText = { off: 'Routing off', shadow: 'Routing in shadow mode', on: 'Routing on' }[d.mode] || d.mode;
+  $('healthMode').textContent = `${modeText} · last ${d.windowMinutes} min`;
+  showHealthNote(d.mode === 'off'
+    ? 'Health routing is off, so nothing is being recorded. Set GATEWAY_HEALTH_ROUTING=shadow on the subthingy to start collecting scores.'
+    : '');
+
+  const rows = d.gateways || [];
+  $('healthBody').innerHTML = rows.length
+    ? rows.map((g) => {
+        const pct = Math.round(g.score * 100);
+        const cls = g.source === 'none' ? 'neutral' : g.score < 0.3 ? 'low' : '';
+        const success = g.attempts > 0 ? `${Math.round((100 * g.successes) / g.attempts)}%` : '–';
+        const avg = g.avg_ms == null ? '–' : g.avg_ms >= 1000 ? `${(g.avg_ms / 1000).toFixed(1)} s` : `${g.avg_ms} ms`;
+        return `<tr>
+          <td>${escapeHtml(g.name || '')}<div class="sub">${escapeHtml(g.id)}</div></td>
+          <td><div class="score-cell"><div class="score-track"><div class="score-fill ${cls}" style="width:${pct}%"></div></div><span class="score-num">${g.score.toFixed(2)}</span></div></td>
+          <td class="num">${success}</td>
+          <td class="num">${fmt(g.attempts)}</td>
+          <td class="num">${avg}</td>
+          <td>${escapeHtml(SOURCE_TEXT[g.source] || g.source)}</td>
+        </tr>`;
+      }).join('')
+    : emptyRow(6, 'No gateways found.');
+}
+
+$('healthProduct').addEventListener('change', (e) => {
+  healthProductId = e.target.value;
+  loadHealth();
+});
 
 // ---------------------------------------------------------------- controls
 

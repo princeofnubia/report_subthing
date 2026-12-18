@@ -85,6 +85,27 @@
       </div>
     </div>
 
+    <div class="section-head">
+      <h2>Gateway health scores</h2>
+      <span class="count" id="healthMode"></span>
+    </div>
+    <div class="field-hint monitor-hint">
+      What health-based routing sees. Each score is a smoothed success rate times a speed factor, from the
+      last few minutes. Higher scores are tried first more often. With too little data a gateway scores 0.5.
+    </div>
+    <div class="health-controls">
+      <select id="healthProduct" aria-label="Product for health scores" autocomplete="off">
+        <option value="">All products</option>
+      </select>
+    </div>
+    <div class="warn-box" id="healthNote" style="display:none;"></div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Gateway</th><th>Score</th><th class="num">Success</th><th class="num">Attempts</th><th class="num">Avg time</th><th>Based on</th></tr></thead>
+        <tbody id="healthBody"></tbody>
+      </table>
+    </div>
+
     <div class="section-head"><h2>Why orders were refunded, last 15 min</h2></div>
     <div class="field-hint monitor-hint">Every gateway attempt inside refunded orders, grouped by gateway and vendor reply. A refunded order tries several gateways, so attempts add up to more than refunds.</div>
     <div class="table-scroll">

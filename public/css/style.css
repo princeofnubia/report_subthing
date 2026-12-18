@@ -829,3 +829,22 @@ td .empty-inline { color: var(--ink-soft); font-size: 13px; }
 @media (max-width: 860px) {
   .monitor-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Monitor: gateway health scores ---------- */
+.health-controls { margin: 0 0 12px; }
+.health-controls select {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.score-cell { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+.score-track { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.score-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+.score-fill.low { background: var(--danger); }
+.score-fill.neutral { background: #c9cec9; }
+.score-num { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; width: 44px; text-align: right; }
+.container.wide > .table-scroll { margin-bottom: 32px; }
