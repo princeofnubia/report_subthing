@@ -86,6 +86,26 @@
     </div>
 
     <div class="section-head">
+      <h2>Gateway success rate, last 15 min</h2>
+      <span class="count" id="successScope"></span>
+    </div>
+    <div class="field-hint monitor-hint">
+      Every call made to a gateway, read from the orders themselves. Gateways skipped by a ban are not counted.
+      The rate is successful calls out of finished ones. Pending calls are still waiting, so they are left out. Lowest rate first.
+    </div>
+    <div class="health-controls">
+      <select id="successProduct" aria-label="Product for success rates" autocomplete="off">
+        <option value="">All products</option>
+      </select>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Gateway</th><th>Success rate</th><th class="num">Calls</th><th class="num">Successful</th><th class="num">Failed</th><th class="num">Pending</th><th class="num">Avg time</th></tr></thead>
+        <tbody id="successBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-head">
       <h2>Gateway health scores</h2>
       <span class="count" id="healthMode"></span>
     </div>

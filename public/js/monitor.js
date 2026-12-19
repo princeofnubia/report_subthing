@@ -89,6 +89,10 @@ function render(d) {
   renderAlert(d, alertPct);
   renderHourly(d.hourly, alertPct);
   renderGateways(d.gateways);
+  if (d.gatewaySuccess) {
+    successData = d.gatewaySuccess;
+    renderSuccess();
+  }
   renderProducts(d.products, alertPct);
   renderReasons(d.reasons);
   renderBans(d.bans);
@@ -231,6 +235,56 @@ function renderBans(rows) {
       </tr>`).join('')
     : emptyRow(5, 'No active product bans.');
 }
+
+// ---------------------------------------------------------------- success rate
+
+let successData = null;
+// Kept here, not read from the <select>, for the same reason as healthProductId.
+let successProductId = '';
+// Products seen since the page opened, so a choice survives a quiet refresh.
+const successProductNames = new Map();
+
+const msText = (ms) => (ms == null ? '–' : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
+
+function renderSuccess() {
+  const d = successData;
+  for (const p of d.products) successProductNames.set(String(p.productId), p.name);
+
+  const sel = $('successProduct');
+  let html = '<option value="">All products</option>';
+  for (const [id, name] of successProductNames) {
+    html += `<option value="${escapeHtml(id)}">${escapeHtml(name)} (${escapeHtml(id)})</option>`;
+  }
+  sel.innerHTML = html;
+  sel.value = successProductId;
+
+  const product = successProductId ? d.products.find((p) => String(p.productId) === successProductId) : null;
+  const rows = successProductId ? (product ? product.gateways : []) : d.overall;
+  const calls = rows.reduce((s, g) => s + g.calls, 0);
+  $('successScope').textContent = `${successProductId ? successProductNames.get(successProductId) || successProductId : 'All products'} · ${fmt(calls)} calls`;
+
+  $('successBody').innerHTML = rows.length
+    ? rows.map((g) => {
+        const finished = g.successful + g.failed;
+        const rate = finished ? g.successPct : null;
+        const cls = rate === null ? 'neutral' : rate < 50 ? 'low' : '';
+        return `<tr>
+          <td>${escapeHtml(g.name || '')}<div class="sub">${escapeHtml(g.gateway)}</div></td>
+          <td><div class="score-cell"><div class="score-track"><div class="score-fill ${cls}" style="width:${rate || 0}%"></div></div><span class="score-num">${rate === null ? '–' : pctText(rate)}</span></div></td>
+          <td class="num">${fmt(g.calls)}</td>
+          <td class="num">${fmt(g.successful)}</td>
+          <td class="num ${g.failed > g.successful ? 'bad' : ''}">${fmt(g.failed)}</td>
+          <td class="num">${fmt(g.pending)}</td>
+          <td class="num">${msText(g.avgMs)}</td>
+        </tr>`;
+      }).join('')
+    : emptyRow(7, successProductId ? 'No gateway calls for this product in the last 15 minutes.' : 'No gateway calls in the last 15 minutes.');
+}
+
+$('successProduct').addEventListener('change', (e) => {
+  successProductId = e.target.value;
+  if (successData) renderSuccess();
+});
 
 // ---------------------------------------------------------------- health scores
 
