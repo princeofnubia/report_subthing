@@ -124,6 +124,8 @@
     <div class="field-hint monitor-hint">
       What health-based routing sees. Each score is a smoothed success rate times a speed factor, from the
       last few minutes. Higher scores are tried first more often. With too little data a gateway scores 0.5.
+      Banned gateways are listed last: routing puts them at the end and the purchase skips them without a call.
+      Pick a product to see its own bans as well as shared gateway bans.
     </div>
     <div class="health-controls">
       <select id="healthProduct" aria-label="Product for health scores" autocomplete="off">
@@ -133,7 +135,7 @@
     <div class="warn-box" id="healthNote" style="display:none;"></div>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Gateway</th><th>Score</th><th class="num">Success</th><th class="num">Attempts</th><th class="num">Avg time</th><th>Based on</th></tr></thead>
+        <thead><tr><th>Gateway</th><th>Status</th><th>Score</th><th class="num">Success</th><th class="num">Attempts</th><th class="num">Avg time</th><th>Based on</th></tr></thead>
         <tbody id="healthBody"></tbody>
       </table>
     </div>

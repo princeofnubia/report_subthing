@@ -846,5 +846,8 @@ td .empty-inline { color: var(--ink-soft); font-size: 13px; }
 .score-fill { height: 100%; background: var(--accent); border-radius: 4px; }
 .score-fill.low { background: var(--danger); }
 .score-fill.neutral { background: #c9cec9; }
+.score-fill.banned { background: #c9cec9; }
+tr.row-banned td { background: var(--danger-soft); }
+tr.row-banned .score-num { color: var(--ink-soft); }
 .score-num { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; width: 44px; text-align: right; }
 .container.wide > .table-scroll { margin-bottom: 32px; }

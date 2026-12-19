@@ -405,11 +405,12 @@ function renderHealth(d) {
   $('healthBody').innerHTML = rows.length
     ? rows.map((g) => {
         const pct = Math.round(g.score * 100);
-        const cls = g.source === 'none' ? 'neutral' : g.score < 0.3 ? 'low' : '';
+        const cls = g.ban ? 'banned' : g.source === 'none' ? 'neutral' : g.score < 0.3 ? 'low' : '';
         const success = g.attempts > 0 ? `${Math.round((100 * g.successes) / g.attempts)}%` : '–';
         const avg = g.avg_ms == null ? '–' : g.avg_ms >= 1000 ? `${(g.avg_ms / 1000).toFixed(1)} s` : `${g.avg_ms} ms`;
-        return `<tr>
+        return `<tr${g.ban ? ' class="row-banned"' : ''}>
           <td>${escapeHtml(g.name || '')}<div class="sub">${escapeHtml(g.id)}</div></td>
+          <td>${healthStatusCell(g)}</td>
           <td><div class="score-cell"><div class="score-track"><div class="score-fill ${cls}" style="width:${pct}%"></div></div><span class="score-num">${g.score.toFixed(2)}</span></div></td>
           <td class="num">${success}</td>
           <td class="num">${fmt(g.attempts)}</td>
@@ -417,7 +418,39 @@ function renderHealth(d) {
           <td>${escapeHtml(SOURCE_TEXT[g.source] || g.source)}</td>
         </tr>`;
       }).join('')
-    : emptyRow(6, 'No gateways found.');
+    : emptyRow(7, 'No gateways found.');
+}
+
+// Ban type, reason and end time as the subthingy reports them. In the
+// all-products view, also how many products are banned on the gateway.
+function healthStatusCell(g) {
+  const lines = [];
+  if (g.ban) {
+    const b = g.ban;
+    const what = b.type === 'product'
+      ? (b.whole_product ? 'Product paused' : 'Product banned')
+      : 'Gateway banned';
+    const who = b.source === 'manual' ? ' · manual' : b.source === 'auto' ? ' · auto' : '';
+    lines.push(`<span class="status-badge failed">${escapeHtml(what)}</span>`);
+    const detail = [b.reason, b.expires_at ? `until ${banUntilText(b.expires_at)}` : 'no end time']
+      .filter(Boolean).join(' · ');
+    lines.push(`<div class="sub">${escapeHtml(detail + who)}</div>`);
+  } else {
+    lines.push('<span class="status-badge success">Open</span>');
+  }
+  if (g.products_banned > 0) {
+    lines.push(`<div class="sub">${fmt(g.products_banned)} product${g.products_banned === 1 ? '' : 's'} banned here</div>`);
+  }
+  return lines.join('');
+}
+
+// "2026-12-19 14:05:30" from the subthingy (app time): show the time only
+// when it is today, so the column stays narrow.
+function banUntilText(expiresAt) {
+  const s = String(expiresAt);
+  const today = new Date();
+  const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return s.startsWith(ymd) ? s.slice(11) : s;
 }
 
 $('healthProduct').addEventListener('change', (e) => {
