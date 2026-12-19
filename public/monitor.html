@@ -62,6 +62,18 @@
     <div class="section-head"><h2>Refund rate by hour, last 24 hours</h2></div>
     <div class="chart-card" id="hourlyChart"><div class="empty-state">Loading…</div></div>
 
+    <div class="section-head">
+      <h2>Order outcomes today</h2>
+      <span class="count" id="outcomesTotal"></span>
+    </div>
+    <div class="field-hint monitor-hint">Purchases since midnight, Lagos time, counted by app response. Refreshes every few minutes.</div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>App response</th><th>Share</th><th class="num">Orders</th></tr></thead>
+        <tbody id="outcomesBody"></tbody>
+      </table>
+    </div>
+
     <div class="monitor-grid">
       <div>
         <div class="section-head"><h2>Gateways delivering</h2></div>

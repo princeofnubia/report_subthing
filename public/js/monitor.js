@@ -88,6 +88,7 @@ function render(d) {
   renderSummary(d.summary, alertPct);
   renderAlert(d, alertPct);
   renderHourly(d.hourly, alertPct);
+  renderOutcomes(d.outcomes);
   renderGateways(d.gateways);
   if (d.gatewaySuccess) {
     successData = d.gatewaySuccess;
@@ -234,6 +235,30 @@ function renderBans(rows) {
         <td class="mono">${b.expiresAt ? escapeHtml(b.expiresAt.slice(11)) : 'No expiry'}</td>
       </tr>`).join('')
     : emptyRow(5, 'No active product bans.');
+}
+
+// ---------------------------------------------------------------- outcomes today
+
+function outcomeClass(reply) {
+  const r = (reply || '').toLowerCase();
+  if (r.includes('successful')) return '';
+  if (r.includes('pending')) return 'neutral';
+  return 'low';
+}
+
+function renderOutcomes(d) {
+  if (!d) return;
+  $('outcomesTotal').textContent = `${fmt(d.total)} orders`;
+  const row = (label, count, sharePct, cls, extraCls = '') => `<tr class="${extraCls}">
+      <td class="reason">${label}</td>
+      <td><div class="score-cell"><div class="score-track"><div class="score-fill ${cls}" style="width:${sharePct}%"></div></div><span class="score-num">${pctText(sharePct)}</span></div></td>
+      <td class="num">${fmt(count)}</td>
+    </tr>`;
+  let html = d.rows.map((r) => row(escapeHtml(r.reply), r.count, r.sharePct, outcomeClass(r.reply))).join('');
+  if (d.other) {
+    html += row(`<i>Other replies (${fmt(d.other.kinds)} kinds)</i>`, d.other.count, d.other.sharePct, 'neutral');
+  }
+  $('outcomesBody').innerHTML = html || emptyRow(3, 'No orders yet today.');
 }
 
 // ---------------------------------------------------------------- success rate
