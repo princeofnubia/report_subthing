@@ -147,10 +147,23 @@
       </table>
     </div>
 
-    <div class="section-head"><h2>Active product bans</h2></div>
+    <div class="section-head"><h2>HTTP 201 replies on refunded orders, last 30 min</h2></div>
+    <div class="field-hint monitor-hint">What vendors actually sent back when a call inside a refunded order got HTTP 201. These show as "HTTP 201, no message" above. Most common first.</div>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Product</th><th>Gateway</th><th>Source</th><th>Reason</th><th>Expires</th></tr></thead>
+        <thead><tr><th>Gateway</th><th>Reply body</th><th class="num">Calls</th></tr></thead>
+        <tbody id="bodies201Body"></tbody>
+      </table>
+    </div>
+
+    <div class="section-head">
+      <h2>Active product bans</h2>
+      <span class="count" id="bansCount"></span>
+    </div>
+    <div class="field-hint monitor-hint">Manual and automatic bans still in force, by gateway then product.</div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Gateway</th><th>Product</th><th>Source</th><th>Reason</th><th>Since</th><th>Expires</th></tr></thead>
         <tbody id="bansBody"></tbody>
       </table>
     </div>

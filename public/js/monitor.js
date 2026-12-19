@@ -96,6 +96,7 @@ function render(d) {
   }
   renderProducts(d.products, alertPct);
   renderReasons(d.reasons);
+  renderBodies201(d.bodies201);
   renderBans(d.bans);
 }
 
@@ -224,17 +225,37 @@ function renderReasons(rows) {
     : emptyRow(4, 'No refunded orders in the last 15 minutes.');
 }
 
+function renderBodies201(rows) {
+  if (!rows) return;
+  $('bodies201Body').innerHTML = rows.length
+    ? rows.map((r) => `<tr>
+        <td class="mono">${escapeHtml(r.gateway || '–')}</td>
+        <td class="reason mono">${escapeHtml(r.body)}</td>
+        <td class="num">${fmt(r.count)}</td>
+      </tr>`).join('')
+    : emptyRow(3, 'No HTTP 201 replies in refunded orders in the last 30 minutes.');
+}
+
+// Today's bans show the time only; older ones show the date too.
+function banTime(ts) {
+  if (!ts) return '';
+  const today = new Date().toLocaleDateString('en-CA');
+  return ts.slice(0, 10) === today ? ts.slice(11) : ts.slice(0, 16);
+}
+
 function renderBans(rows) {
   if (!rows) return;
+  $('bansCount').textContent = rows.length >= 200 ? 'First 200' : `${fmt(rows.length)} active`;
   $('bansBody').innerHTML = rows.length
     ? rows.map((b) => `<tr>
-        <td>${escapeHtml(b.productName || b.productId)}<div class="sub">${escapeHtml(b.productId)}</div></td>
         <td class="mono">${b.gateway === 'all' ? 'All gateways' : escapeHtml(b.gateway)}</td>
+        <td>${escapeHtml(b.productName || b.productId)}<div class="sub">${escapeHtml(b.productId)}</div></td>
         <td>${escapeHtml(b.source)}</td>
         <td class="reason">${escapeHtml(b.reason)}</td>
-        <td class="mono">${b.expiresAt ? escapeHtml(b.expiresAt.slice(11)) : 'No expiry'}</td>
+        <td class="mono">${escapeHtml(banTime(b.createdAt))}</td>
+        <td class="mono">${b.expiresAt ? escapeHtml(banTime(b.expiresAt)) : 'No expiry'}</td>
       </tr>`).join('')
-    : emptyRow(5, 'No active product bans.');
+    : emptyRow(6, 'No active product bans.');
 }
 
 // ---------------------------------------------------------------- outcomes today
