@@ -851,3 +851,37 @@ tr.row-banned td { background: var(--danger-soft); }
 tr.row-banned .score-num { color: var(--ink-soft); }
 .score-num { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; width: 44px; text-align: right; }
 .container.wide > .table-scroll { margin-bottom: 32px; }
+
+/* ---------- Settings > Product Bans: gateway-first picker ---------- */
+.ban-select-row { max-width: 460px; }
+.ban-products-head {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin: 14px 0 8px;
+}
+.ban-products-head input[type="text"] { flex: 1 1 180px; max-width: 320px; margin: 0; }
+.ban-products {
+  max-height: 360px; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.ban-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+}
+.ban-row:last-child { border-bottom: none; }
+.ban-row.banned { opacity: 0.7; }
+.ban-row .ban-name { flex: 1; min-width: 0; }
+.ban-row .ban-state { font-size: 12px; white-space: nowrap; }
+.ban-group {
+  padding: 6px 12px; font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.ban-check { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
+.ban-check input { margin: 0; }
+.ban-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.ban-actions button { height: 40px; }
+/* Product rows are labels inside .message-card; undo its field-label style. */
+.message-card label.ban-check {
+  text-transform: none; letter-spacing: normal; font-size: 14px;
+  font-weight: 400; color: var(--ink); margin: 0;
+}

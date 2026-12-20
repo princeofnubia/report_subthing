@@ -36,19 +36,33 @@
     <!-- ================= PRODUCT BANS ================= -->
     <section class="tab-panel" id="panel-product-bans">
       <p class="hint">
-        Stop one product from using one gateway, without taking the gateway away from other products.
+        Pick a gateway to see every product that can use it, then ban the ones you choose or all of them.
+        A ban stops that product from using that gateway, without taking the gateway away from other products.
         Plan errors from a provider add short automatic bans here too.
       </p>
 
       <form class="message-card" id="banForm">
-        <label for="banProduct">Product, gateway and duration</label>
-        <div class="report-send-row">
-          <select id="banProduct" required>
-            <option value="">Loading products…</option>
+        <label for="banGateway">Gateway</label>
+        <div class="report-send-row ban-select-row">
+          <select id="banGateway" required>
+            <option value="">Loading gateways…</option>
           </select>
-          <select id="banGateway" required disabled>
-            <option value="">Pick a product first</option>
-          </select>
+        </div>
+
+        <div id="banProductsWrap" style="display:none;">
+          <div class="ban-products-head">
+            <label class="ban-check">
+              <input type="checkbox" id="banSelectAll" />
+              <span>Select all</span>
+            </label>
+            <input type="text" id="banFilter" placeholder="Filter products" autocomplete="off" />
+            <span class="field-hint" id="banProductsCount"></span>
+          </div>
+          <div class="ban-products" id="banProducts"></div>
+        </div>
+
+        <label for="banDuration">Duration</label>
+        <div class="report-send-row ban-select-row">
           <select id="banDuration">
             <option value="15">15 minutes</option>
             <option value="60" selected>1 hour</option>
@@ -59,8 +73,10 @@
         </div>
         <label for="banReason">Reason</label>
         <input type="text" id="banReason" maxlength="255" placeholder="e.g. Provider rejects this plan code" required />
-        <div style="margin-top:14px;">
-          <button type="submit" class="btn-add" id="banSubmit" style="height:40px;">Ban product</button>
+        <div class="ban-actions">
+          <button type="submit" class="btn-add" id="banSubmit" disabled>Ban selected</button>
+          <button type="button" class="btn-ghost" id="banAll" disabled>Ban all products</button>
+          <span class="field-hint" id="banProgress"></span>
         </div>
       </form>
 
